@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'oltre-gioco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio e caldo, da circolo degli scacchi: gioco serio, ma piacevole.
+   IDEA: un tavolo di pelle verde con plance d'avorio, scacchiera in legno, finiture d'ottone.
+   PICTURE: il gioco stesso al centro; il gioco gemello compare solo dopo «Soluzione?».
+   COLOUR and TYPE: verde biliardo, avorio, noce, ottone; bordeaux e blu notte per i giocatori; Cormorant Garamond + Alegreya Sans.
+   LAYOUT: titolo e linguette, plancia (o due plance con ≡), comandi sotto; su telefono una sopra l'altra. */
+:root{color-scheme:light dark;--felt:light-dark(#1f3a2e,#111d17);--felt2:light-dark(#2a4a3b,#1a2b22);--card:light-dark(#f7f2e6,#1d2520);--ink:light-dark(#1c1a17,#eee8da);--soft:light-dark(#77705f,#a49c8a);--line:light-dark(#3b352c,#cfc6b2);--red:light-dark(#8e2c35,#e0707a);--blue:light-dark(#20385e,#8fb0e6);--sun:#c9a24a;--onfelt:#efe8d6;--sq1:light-dark(#ecdcb9,#bfa77a);--sq2:light-dark(#a9784c,#7a5333);--tilebg:light-dark(#fffdf7,#262f29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 5px);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1120px;margin:0 auto;padding:24px max(4vw,14px) 30px}
+h1{font:700 clamp(34px,5vw,48px)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--onfelt);margin:0 0 16px;letter-spacing:.01em}
+h1::after{content:"";display:block;width:64px;height:2px;background:var(--sun);margin-top:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{font:700 17px "Alegreya Sans",sans-serif;border:1px solid rgba(201,162,74,.45);border-radius:4px;padding:8px 16px;min-height:44px;cursor:pointer;background:transparent;color:var(--onfelt)}
+.tab[aria-selected=true]{background:var(--sun);border-color:var(--sun);color:#1c1a17}
+.seg{display:inline-flex;border:1px solid rgba(201,162,74,.55);border-radius:4px;margin-bottom:14px;flex-wrap:wrap;overflow:hidden}
+.seg[hidden]{display:none}
+.seg button{font:500 15px "Alegreya Sans",sans-serif;border:0;background:none;color:var(--onfelt);padding:7px 14px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid rgba(201,162,74,.35)}
+.seg button[aria-pressed=true]{background:rgba(201,162,74,.28);color:#fff}
+.table{display:flex;align-items:stretch;gap:12px}
+.pane{flex:1;background:var(--card);border-radius:3px;padding:18px 20px 20px;box-shadow:0 10px 24px rgba(0,0,0,.35);outline:1px solid var(--sun);outline-offset:-7px;display:flex;flex-direction:column}
+.pane h2{font:700 28px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 4px}
+.pane .rule{color:var(--soft);font-size:15px;margin:2px 4px 12px}
+.eq{align-self:center;font:700 50px/1 "Cormorant Garamond",serif;color:var(--sun)}
+.solo .eq,.solo .pane.off,.clue .solx{display:none}
+.clue .eq{visibility:hidden}
+.hint{display:none;align-items:center;justify-content:center;gap:12px 18px;flex-wrap:wrap;margin-top:16px;padding:14px 18px;border:1px dashed rgba(201,162,74,.6);border-radius:4px;color:var(--onfelt);font:italic 700 24px/1.2 "Cormorant Garamond",serif;text-align:center}
+.clue .hint{display:flex}
+.btn.big{font-size:20px;padding:12px 28px;min-height:54px}
+.btn.small{font-size:14px;padding:5px 12px;min-height:36px}
+.solo .table{justify-content:center}.solo .pane{max-width:600px}
+svg.board{width:100%;max-width:420px;aspect-ratio:1;display:block;margin:auto;touch-action:manipulation}
+[data-n],[data-k]{cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px;color:var(--onfelt)}
+.bar [hidden]{display:none}
+.btn{font:700 16px "Alegreya Sans",sans-serif;border:1px solid var(--sun);border-radius:4px;padding:8px 16px;min-height:44px;cursor:pointer;background:var(--sun);color:#1c1a17}
+.btn.ghost{background:transparent;color:var(--onfelt)}
+.btn.ghost:hover{background:rgba(201,162,74,.15)}
+.btn:disabled{opacity:.4;cursor:default}
+.ask{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-style:italic}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+select{font:500 16px "Alegreya Sans",sans-serif;border-radius:4px;border:1px solid rgba(201,162,74,.55);padding:8px 10px;min-height:44px;background:var(--felt2);color:var(--onfelt)}
+label.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:44px}
+label.ck input{width:19px;height:19px;accent-color:var(--sun)}
+.push{margin-left:auto}
+.status{font:700 24px/1.2 "Cormorant Garamond",serif;color:var(--onfelt);margin:16px 0 0;min-height:1.3em}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.08em;margin-right:7px;border:1px solid rgba(255,255,255,.6)}
+.tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin:6px auto 0;width:100%}
+.tile{font:700 clamp(22px,3vw,32px)/1 "Cormorant Garamond",serif;aspect-ratio:.78;border-radius:3px;padding:0;border:1px solid var(--line);background:light-dark(#fffdf7,#262f29);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line);transition:transform .15s}
+.tile:hover:not(:disabled){transform:translateY(-2px)}
+.tile.p1{background:var(--red);border-color:var(--red);color:#fff;box-shadow:none}
+.tile.p2{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none}
+.tile:disabled{cursor:default}
+.tile.hl,.tile.win{outline:3px solid var(--sun);outline-offset:2px}
+.hands{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.hand{border-top:1px solid var(--line);padding:8px 4px 4px;min-height:70px}
+.hand b{display:block;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font:700 19px/1 "Cormorant Garamond",serif;border-radius:3px;padding:5px 9px 4px;color:#fff}
+.chip.win{box-shadow:0 0 0 2px var(--sun)}
+.cr{text-align:center;font-size:13px;color:rgba(239,232,214,.6);margin-top:34px}.cr a{color:inherit}
+@media(max-width:720px){.table{flex-direction:column}.eq{transform:rotate(90deg);font-size:42px;margin:-6px 0}.solo .pane{max-width:none}.push{margin-left:0}}
+.lay{transition:opacity .6s}.lay.gone{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.tile,.lay{transition:none}}
+</style></head><body>
+<div class="wrap">
+<h1>L'oltre-gioco</h1>
+<div class="tabs" role="tablist">
+ <button class="tab" role="tab" data-tab="tris">Number Scrabble</button>
+ <button class="tab" role="tab" data-tab="cav">I quattro cavalli</button>
+</div>
+<div class="seg" id="seg" hidden></div>
+
+<section id="tris" hidden>
+ <div class="table">
+  <div class="pane" id="pA1"><h2>Number Scrabble</h2><p class="rule">A turno prendi una tessera: vince chi ha tre tessere con somma 15.</p><div class="tiles" id="tiles"></div><div class="hands" id="hands"></div></div>
+  <div class="eq" aria-hidden="true">≡</div>
+  <div class="pane" id="pB1"><h2>Tris</h2><p class="rule">Metti a turno il tuo segno: vince chi fa tre in fila.</p><svg class="board" id="trisSvg" viewBox="0 0 300 300" role="group" aria-label="Quadrato magico e tris"><g id="layT" class="lay"></g><g id="layM" class="lay"></g></svg></div>
+ </div>
+ <div class="hint"><button class="btn big" data-sol="go">Scopri la soluzione</button></div>
+ <p class="status" id="st1" aria-live="polite"></p>
+ <div class="bar">
+  <button class="btn" id="new1">Nuova partita</button>
+  <button class="btn ghost" id="undo1">Annulla</button>
+  <select id="opp" aria-label="Avversario"><option value="due">Contro un amico</option><option value="facile">Computer facile</option><option value="forte">Computer imbattibile</option></select>
+  <span class="push sol" data-for="tris"></span>
+ </div>
+</section>
+
+<section id="cav" hidden>
+ <div class="table">
+  <div class="pane" id="pA2"><h2>I quattro cavalli</h2><p class="rule">Scambia i cavalli bianchi con i neri. Si muovono a L, come negli scacchi; puoi muovere più volte lo stesso cavallo.</p><svg class="board" id="chess" viewBox="0 0 400 400" role="group" aria-label="Scacchiera di 10 caselle"></svg></div>
+  <div class="eq" aria-hidden="true">≡</div>
+  <div class="pane" id="pB2"><h2>Grafo</h2><p class="rule">Scambia le pedine bianche con le nere spostandole lungo i fili, su un vertice libero.</p><svg class="board" id="graph" viewBox="0 0 400 400" role="group" aria-label="Grafo"></svg></div>
+ </div>
+ <div class="hint"><button class="btn big" data-sol="go">Scopri la soluzione</button></div>
+ <p class="status" id="st2" aria-live="polite"></p>
+ <div class="bar">
+  <button class="btn" id="new2">Ricomincia</button>
+  <button class="btn ghost" id="undo2">Annulla</button>
+  <span class="push sol" data-for="cav"></span>
+ </div>
+</section>
+
+<p class="cr">Realizzato da Davide Palmigiani · <a href="https://sites.google.com/view/cuwihwin-root/home-page">Root</a></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NAME=['','Rosso','Blu'],COL=['','var(--red)','var(--blue)'];
+const dot=p=>`<span class="dot" style="background:${COL[p]}"></span>`;
+let tab='tris',mode={tris:'A',cav:'A'},stage={tris:0,cav:0},asking=false;
+const MODES={tris:[['insieme','Insieme'],['A','Solo Number Scrabble'],['B','Solo Tris']],cav:[['insieme','Insieme'],['A','Solo cavalli'],['B','Solo grafo']]};
+
+/* ---------- Tris ≡ 15 ---------- */
+const M=[2,7,6,9,5,1,4,3,8];
+const T=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].map(l=>l.map(i=>M[i]));
+let own,turn,hist;
+const winner=o=>{for(const t of T){const p=o[t[0]];if(p&&p===o[t[1]]&&p===o[t[2]])return{p,t}}return null};
+const full=o=>[1,2,3,4,5,6,7,8,9].every(n=>o[n]);
+const memo=new Map();
+function nm(o,p){const k=o.join('')+p;if(memo.has(k))return memo.get(k);const w=winner(o);let r;
+ if(w)r=w.p===p?1:-1;else if(full(o))r=0;else{r=-2;for(let n=1;n<=9;n++)if(!o[n]){o[n]=p;r=Math.max(r,-nm(o,3-p));o[n]=0}}
+ memo.set(k,r);return r}
+const cpu=()=>$('opp').value!=='due';
+function cpuPlay(){if(!cpu()||turn!==2||winner(own)||full(own))return;
+ setTimeout(()=>{if(turn!==2||winner(own)||full(own))return;const free=[];for(let n=1;n<=9;n++)if(!own[n])free.push(n);let c=free;
+  if($('opp').value==='forte'){let best=-2,sc={};for(const n of free){own[n]=2;sc[n]=-nm(own,1);own[n]=0;best=Math.max(best,sc[n])}c=free.filter(n=>sc[n]===best)}
+  take(c[Math.floor(Math.random()*c.length)],true)},450)}
+function newTris(){own=Array(10).fill(0);turn=1;hist=[];drawTris();cpuPlay()}
+function take(n,byCpu){if(own[n]||winner(own))return;if(cpu()&&turn===2&&!byCpu)return;own[n]=turn;hist.push(n);turn=3-turn;drawTris();cpuPlay()}
+function drawTris(){const w=winner(own),tr=stage.tris===2;let m='',t=`<g stroke="var(--line)" stroke-width="4" stroke-linecap="round"><line x1="100" y1="14" x2="100" y2="286"/><line x1="200" y1="14" x2="200" y2="286"/><line x1="14" y1="100" x2="286" y2="100"/><line x1="14" y1="200" x2="286" y2="200"/></g>`;
+ M.forEach((n,i)=>{const x=(i%3)*100,y=Math.floor(i/3)*100,cx=x+50,cy=y+50,p=own[n],wn=w&&w.t.includes(n),lab=`data-n="${n}" tabindex="${tr?-1:0}" role="button" aria-label="Tessera ${n}${p?', '+NAME[p]:''}"`;
+  m+=`<g ${lab}><rect class="cell" x="${x+9}" y="${y+9}" width="82" height="82" rx="3" fill="${p?COL[p]:'var(--tilebg)'}" stroke="${wn?'var(--sun)':p?COL[p]:'var(--line)'}" stroke-width="${wn?6:1.5}"/><text x="${cx}" y="${cy+15}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="44" fill="${p?'#fff':'var(--ink)'}" pointer-events="none">${n}</text></g>`;
+  t+=`<g data-n="${n}" tabindex="${tr?0:-1}" role="button" aria-label="Casella ${n}${p?', '+NAME[p]:''}"><rect class="cell" x="${x+8}" y="${y+8}" width="84" height="84" rx="4" fill="${wn?'var(--sun)':'transparent'}"/>`;
+  t+=`<text x="${x+16}" y="${y+30}" font-family="Cormorant Garamond" font-weight="700" font-size="20" fill="var(--soft)" pointer-events="none">${n}</text>`;
+  if(p===1)t+=`<g stroke="var(--red)" stroke-width="7" stroke-linecap="round" pointer-events="none"><line x1="${cx-24}" y1="${cy-24}" x2="${cx+24}" y2="${cy+24}"/><line x1="${cx+24}" y1="${cy-24}" x2="${cx-24}" y2="${cy+24}"/></g>`;
+  if(p===2)t+=`<circle cx="${cx}" cy="${cy}" r="26" fill="none" stroke="var(--blue)" stroke-width="6" pointer-events="none"/>`;
+  t+='</g>'});
+ $('layM').innerHTML=m;$('layT').innerHTML=t;$('layM').classList.toggle('gone',tr);$('layT').classList.toggle('gone',!tr);
+ $('pB1').querySelector('h2').textContent=tr?'Tris':'Quadrato magico';
+ $('pB1').querySelector('.rule').textContent=tr?'Metti a turno il tuo segno: vince chi fa tre in fila.':'Le stesse tessere, in un quadrato magico: ogni riga, colonna e diagonale fa 15.';
+ $('tiles').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button class="tile ${own[n]?'p'+own[n]:''} ${w&&w.t.includes(n)?'win':''}" data-n="${n}" ${own[n]||w?'disabled':''} aria-label="${n}${own[n]?', preso da '+NAME[own[n]]:''}">${n}</button>`).join('');
+ $('hands').innerHTML=[1,2].map(p=>{const ns=hist.filter(n=>own[n]===p);return`<div class="hand"><b>${dot(p)}${NAME[p]}${mode.tris==='A'||stage.tris<2?'':p===1?' · X':' · O'}</b><div class="chips">${ns.map(n=>`<span class="chip ${w&&w.p===p&&w.t.includes(n)?'win':''}" style="background:${COL[p]}">${n}</span>`).join('')}</div></div>`}).join('');
+ const mk=p=>mode.tris==='A'||stage.tris<2?'':(p===1?' (X)':' (O)');
+ $('st1').innerHTML=w?`${dot(w.p)}Vince ${NAME[w.p]}!${mode.tris!=='B'?' '+w.t.join(' + ')+' = 15':''}`:full(own)?'Patta.':`${dot(turn)}Tocca a ${NAME[turn]}${mk(turn)}${cpu()&&turn===2?'…':''}`;
+ $('undo1').disabled=!hist.length}
+$('tiles').onclick=e=>{const b=e.target.closest('[data-n]');if(b)take(+b.dataset.n)};
+$('trisSvg').onclick=e=>{const g=e.target.closest('[data-n]');if(g)take(+g.dataset.n)};
+$('trisSvg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-n]');if(g){e.preventDefault();take(+g.dataset.n)}}};
+$('new1').onclick=newTris;$('opp').onchange=newTris;
+$('undo1').onclick=()=>{let k=cpu()?(turn===1?2:1):1;while(k--&&hist.length){own[hist.pop()]=0;turn=3-turn}
+ drawTris();cpuPlay()};
+
+/* ---------- Cavalli ≡ Grafo ---------- */
+const SQ=[null,[1,3],[2,1],[0,0],[1,2],[2,0],[3,1],[1,0],[2,2],[3,0],[1,1]]; // vertice k → casella (colonna, riga dal basso), numeri della Fig. 1.3
+const E=[[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,9],[9,10]];
+const N=[1,2,3,4,5,6,7,8,9,10];
+const sqXY=k=>[SQ[k][0]*100+50,(3-SQ[k][1])*100+50];
+const tXY=k=>k<=5?[40+80*(k-1),50]:[280,50+64*(k-5)];
+const adj=k=>E.filter(e=>e.includes(k)).map(e=>e[0]===k?e[1]:e[0]);
+const START=()=>{const p=Array(11).fill(null);p[1]=p[2]='W';p[3]=p[5]='B';return p};
+let pos,sel=null,moves,hist2,t=0;
+const KN='<path d="M-20 30H20V24H-20Z"/><path d="M-16 24C-15 10-6 6-2-4C-8-2-14 4-22 8L-26 0L-10-20L-8-31L-2-25L6-31L8-18C22-4 22 12 17 24Z"/>';
+const knight=(x,y,c,sc)=>`<g transform="translate(${x} ${y}) scale(${sc})" fill="${c==='W'?'#fffdf6':'#1d1d1b'}" stroke="${c==='W'?'#1d1d1b':'#fffdf6'}" stroke-width="3.5" stroke-linejoin="round" pointer-events="none">${KN}<circle cx="-6" cy="-15" r="2.6" fill="${c==='W'?'#1d1d1b':'#fffdf6'}" stroke="none"/></g>`;
+const ST={1:'W',2:'W',3:'B',5:'B'};
+const mark=(x,y,k,r)=>ST[k]?`<circle cx="${x}" cy="${y}" r="${r}" fill="${ST[k]==='W'?'#fffdf6':'#1d1d1b'}" stroke="${ST[k]==='W'?'#1d1d1b':'#fffdf6'}" stroke-width="2" pointer-events="none"/>`:'';
+const done=()=>pos[3]==='W'&&pos[5]==='W'&&pos[1]==='B'&&pos[2]==='B';
+const targets=()=>sel?adj(sel).filter(k=>!pos[k]):[];
+function newCav(){pos=START();sel=null;moves=0;hist2=[];drawCav()}
+function tap(k){if(done())return;const tg=targets();
+ if(sel&&tg.includes(k)){hist2.push([sel,k]);pos[k]=pos[sel];pos[sel]=null;moves++;sel=null}
+ else if(pos[k]&&adj(k).some(j=>!pos[j]))sel=sel===k?null:k;else sel=null;drawCav()}
+function drawChess(){const tg=targets(),lab=stage.cav>0;let s='';
+ for(const k of N){const[c,r]=SQ[k];s+=`<rect x="${c*100+2}" y="${(3-r)*100+2}" width="96" height="96" rx="6" fill="${(c+r)%2?'var(--sq1)':'var(--sq2)'}"/>`}
+ if(stage.cav===1)for(const[a,b]of E){const p=sqXY(a),q=sqXY(b);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--ink)" stroke-width="3" opacity=".5"/>`}
+ for(const k of N){const[x,y]=sqXY(k);s+=`<g data-k="${k}" tabindex="0" role="button" aria-label="Casella ${k}"><rect class="cell" x="${x-48}" y="${y-48}" width="96" height="96" rx="6" fill="${sel===k?'var(--sun)':'transparent'}" opacity="${sel===k?.75:1}"/>`;
+  if(tg.includes(k))s+=`<circle cx="${x}" cy="${y}" r="16" fill="var(--sun)" stroke="#1d1d1b" stroke-width="3"/>`;
+  if(lab)s+=`<text x="${x-40}" y="${y-24}" font-family="Cormorant Garamond" font-weight="700" font-size="20" fill="#1d1d1b" opacity=".7">${k}</text>`;
+  s+=mark(x+37,y+37,k,7);if(pos[k])s+=knight(x+4,y+4,pos[k],1.15);s+='</g>'}
+ $('chess').innerHTML=s}
+function drawGraph(){const tg=targets(),lab=true,P=k=>{const a=sqXY(k),b=tXY(k);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};let s='';
+ for(const[a,b]of E){const p=P(a),q=P(b);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>`}
+ for(const k of N){const[x,y]=P(k);s+=`<g data-k="${k}" tabindex="0" role="button" aria-label="Vertice ${k}"><circle class="cell" cx="${x}" cy="${y}" r="25" fill="${sel===k||tg.includes(k)?'var(--sun)':'var(--card)'}" stroke="var(--line)" stroke-width="4"/>`+mark(x+21,y+21,k,6);
+  if(pos[k])s+=`<circle cx="${x}" cy="${y}" r="15" fill="${pos[k]==='W'?'#fffdf6':'#1d1d1b'}" stroke="${pos[k]==='W'?'#1d1d1b':'#fffdf6'}" stroke-width="3" pointer-events="none"/>`;
+  else if(lab)s+=`<text x="${x}" y="${y+8}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="22" fill="${tg.includes(k)?'#1d1d1b':'var(--soft)'}" pointer-events="none">${k}</text>`;
+  if(pos[k]&&lab)s+=`<text x="${x+24}" y="${y-18}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="15" fill="var(--soft)" pointer-events="none">${k}</text>`;
+  s+='</g>'}
+ $('graph').innerHTML=s}
+function drawCav(){drawChess();drawGraph();
+ $('st2').textContent=done()?`Risolto in ${moves} mosse!`:`Mosse: ${moves}`+(sel?' · scegli dove andare':'');
+ $('undo2').disabled=!hist2.length}
+function animTo(goal){const t0=t,s0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?0:900;
+ const step=now=>{const u=D?Math.min(1,(now-s0)/D):1,e=u<.5?2*u*u:1-(-2*u+2)**2/2;t=t0+(goal-t0)*e;drawGraph();if(u<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+['chess','graph'].forEach(id=>{const el=$(id);el.onclick=e=>{const g=e.target.closest('[data-k]');if(g)tap(+g.dataset.k)};
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-k]');if(g){e.preventDefault();tap(+g.dataset.k)}}}});
+$('new2').onclick=newCav;
+$('undo2').onclick=()=>{const m=hist2.pop();if(!m)return;pos[m[0]]=pos[m[1]];pos[m[1]]=null;moves--;sel=null;drawCav()};
+
+/* ---------- collegamento visivo tra le due plance ---------- */
+document.addEventListener('pointerover',e=>{document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
+ if(mode[tab]!=='insieme')return;const g=e.target.closest('[data-n],[data-k]');if(!g)return;
+ const sel_=g.dataset.n?`[data-n="${g.dataset.n}"]`:`[data-k="${g.dataset.k}"]`;
+ document.querySelectorAll(sel_).forEach(x=>{if(x!==g){x.classList.add('hl');const c=x.querySelector('.cell');if(c)c.classList.add('hl')}})});
+const hs=document.createElement('style');hs.textContent='.cell.hl{stroke:var(--sun);stroke-width:7px}rect.cell.hl{fill:rgba(255,201,60,.35)}';document.head.appendChild(hs);
+
+/* ---------- linguette e modalità ---------- */
+function solUI(){document.querySelectorAll('.sol').forEach(el=>{const t=el.dataset.for;
+  el.innerHTML=stage[t]?`<button class="btn ghost" data-sol="hide">Nascondi la soluzione</button>`:asking?`<span class="ask">Sei sicuro? <button class="btn" data-sol="yes">Prima, un grosso indizio</button><button class="btn ghost" data-sol="no">No</button></span>`:`<button class="btn ghost small" data-sol="ask">Soluzione?</button>`})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sol]');if(!b)return;const v=b.dataset.sol;
+ if(v==='ask')asking=true;else if(v==='no')asking=false;
+ else if(v==='yes'){asking=false;stage[tab]=1;mode[tab]='insieme';if(tab==='cav')t=0}
+ else if(v==='go'){stage[tab]=2;if(tab==='cav'){show();animTo(1);return}}
+ else{stage[tab]=0;mode[tab]='A';if(tab==='cav')t=0}show()});
+function show(){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+ $('tris').hidden=tab!=='tris';$('cav').hidden=tab!=='cav';const m=mode[tab],sec=$(tab);
+ sec.classList.toggle('solo',m!=='insieme');const [a,b]=tab==='tris'?['pA1','pB1']:['pA2','pB2'];
+ $(a).classList.toggle('off',m==='B');$(b).classList.toggle('off',m==='A');
+ $('seg').hidden=stage[tab]<2;sec.classList.toggle('clue',stage[tab]===1);
+ $('seg').innerHTML=MODES[tab].map(([v,l])=>`<button data-m="${v}" aria-pressed="${v===m}">${l}</button>`).join('');
+ document.querySelector('[data-tab=tris]').textContent=stage.tris===2?'Number Scrabble ≡ Tris':'Number Scrabble';
+ document.querySelector('[data-tab=cav]').textContent=stage.cav===2?'I quattro cavalli ≡ Grafo':'I quattro cavalli';
+ solUI();tab==='tris'?drawTris():drawCav()}
+$('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode[tab]=b.dataset.m;show()}};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;asking=false;history.replaceState(null,'','#'+(tab==='tris'?'tris':'cavalli'));show()}};
+const route=()=>{tab=location.hash==='#cavalli'?'cav':'tris';show()};window.addEventListener('hashchange',route);
+newTris();newCav();route();
+}
+</script>
+</body></html>
